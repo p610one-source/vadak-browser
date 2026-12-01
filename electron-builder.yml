@@ -1,0 +1,18 @@
+appId: com.vadak.browser
+productName: VADAK Browser
+directories:
+  output: release
+files:
+  - dist/**/*
+  - dist-main/**/*
+  - package.json
+mac:
+  category: public.app-category.productivity
+  target:
+    - dmg
+win:
+  target:
+    - nsis
+linux:
+  target:
+    - AppImage
