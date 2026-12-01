@@ -278,4 +278,148 @@ export default function App() {
           {(!activeTab || activeTab.url.startsWith('vadak://')) && (
             <div className="h-full flex flex-col items-center justify-center p-8 max-w-xl mx-auto space-y-6">
               <h1 className="text-3xl font-semibold tracking-tight text-white">VADAK Home</h1>
-              <p className="text-
+              <p className="text-xs text-zinc-400">Browse Beyond Limits.</p>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (homeQuery.trim()) handleNavigate(homeQuery.trim());
+                }}
+                className="w-full relative"
+              >
+                <Search className="w-4 h-4 text-zinc-400 absolute left-4 top-1/2 -translate-y-1/2" />
+                <input
+                  value={homeQuery}
+                  onChange={(e) => setHomeQuery(e.target.value)}
+                  placeholder="Search the web or type a URL..."
+                  className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-white/5 border border-white/10 focus:border-indigo-500 outline-none text-sm"
+                />
+              </form>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full">
+                {SHORTCUTS.map((s) => (
+                  <button
+                    key={s.url}
+                    onClick={() => handleNavigate(s.url)}
+                    className="p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium transition"
+                  >
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* Right VADAK AI Sidebar */}
+      {aiOpen && (
+        <aside className="w-[360px] shrink-0 bg-zinc-950 border-l border-white/10 flex flex-col">
+          <div className="h-[52px] px-4 border-b border-white/10 flex items-center justify-between">
+            <span className="text-sm font-semibold flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-indigo-400" /> VADAK AI
+            </span>
+            <div className="flex gap-1">
+              <button onClick={() => setAiMessages([])} className="p-1.5 hover:bg-white/10 rounded-lg text-zinc-400">
+                <Trash2 className="w-4 h-4" />
+              </button>
+              <button onClick={() => setShowAiConfig((v) => !v)} className="p-1.5 hover:bg-white/10 rounded-lg text-zinc-400">
+                <Settings className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {showAiConfig ? (
+            <div className="p-4 space-y-3 text-xs">
+              <p className="font-medium text-zinc-200">AI Provider Settings (Encrypted via OS Keychain)</p>
+              <input
+                value={aiProvider}
+                onChange={(e) => setAiProvider(e.target.value)}
+                placeholder="Provider (openai / ollama)"
+                className="w-full p-2 rounded-lg bg-white/5 border border-white/10"
+              />
+              <input
+                value={aiBaseUrl}
+                onChange={(e) => setAiBaseUrl(e.target.value)}
+                placeholder="Base URL"
+                className="w-full p-2 rounded-lg bg-white/5 border border-white/10"
+              />
+              <input
+                value={aiModel}
+                onChange={(e) => setAiModel(e.target.value)}
+                placeholder="Model name"
+                className="w-full p-2 rounded-lg bg-white/5 border border-white/10"
+              />
+              <input
+                type="password"
+                value={aiKey}
+                onChange={(e) => setAiKey(e.target.value)}
+                placeholder="API Key (leave blank to keep existing)"
+                className="w-full p-2 rounded-lg bg-white/5 border border-white/10"
+              />
+              <button
+                onClick={async () => {
+                  await window.vadak.saveAiConfig({
+                    provider: aiProvider,
+                    baseUrl: aiBaseUrl,
+                    model: aiModel,
+                    apiKey: aiKey
+                  });
+                  setAiKey('');
+                  setShowAiConfig(false);
+                }}
+                className="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-medium"
+              >
+                Save Encrypted Settings
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="p-2 border-b border-white/10 flex gap-1.5">
+                <button
+                  onClick={() => sendAiPrompt('Summarize this webpage in bullet points.')}
+                  className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-xs"
+                >
+                  Summarize Page
+                </button>
+                <button
+                  onClick={() => sendAiPrompt('Explain this webpage in simple terms.')}
+                  className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-xs"
+                >
+                  Explain Simply
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-3 space-y-3 text-xs">
+                {aiMessages.map((m, i) => (
+                  <div
+                    key={i}
+                    className={`p-3 rounded-xl whitespace-pre-wrap ${
+                      m.role === 'user' ? 'bg-indigo-600/20 ml-6' : 'bg-white/5 mr-2'
+                    }`}
+                  >
+                    {m.content || '...'}
+                  </div>
+                ))}
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  sendAiPrompt();
+                }}
+                className="p-3 border-t border-white/10 flex gap-2"
+              >
+                <input
+                  value={aiInput}
+                  onChange={(e) => setAiInput(e.target.value)}
+                  placeholder="Ask VADAK AI..."
+                  className="flex-1 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs outline-none"
+                />
+                <button type="submit" className="px-3 py-2 rounded-xl bg-indigo-600">
+                  <Send className="w-4 h-4" />
+                </button>
+              </form>
+            </>
+          )}
+        </aside>
+      )}
+    </div>
+  );
+}
