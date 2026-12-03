@@ -1,15 +1,15 @@
-import Database from 'better-sqlite3';
+import { DatabaseSync } from 'node:sqlite';
 import { app, safeStorage } from 'electron';
 import path from 'path';
 import { BrowserSettings, Workspace } from '../shared/types';
 
 export class VadakDatabase {
-  private db: Database.Database;
+  private db: DatabaseSync;
 
   constructor() {
     const dbPath = path.join(app.getPath('userData'), 'vadak-core.sqlite');
-    this.db = new Database(dbPath);
-    this.db.pragma('journal_mode = WAL');
+    this.db = new DatabaseSync(dbPath);
+    this.db.exec('PRAGMA journal_mode = WAL;');
     this.initSchema();
   }
 
@@ -47,14 +47,14 @@ export class VadakDatabase {
         { id: 'ws-gaming', name: 'Gaming', icon: 'Gamepad2', accentColor: '#f43f5e', wallpaper: 'crimson' }
       ];
       const insert = this.db.prepare(
-        'INSERT INTO workspaces (id, name, icon, accentColor, wallpaper) VALUES (@id, @name, @icon, @accentColor, @wallpaper)'
+        'INSERT INTO workspaces (id, name, icon, accentColor, wallpaper) VALUES (?, ?, ?, ?, ?)'
       );
-      defaults.forEach((w) => insert.run(w));
+      defaults.forEach((w) => insert.run(w.id, w.name, w.icon, w.accentColor, w.wallpaper));
     }
   }
 
   getWorkspaces(): Workspace[] {
-    return this.db.prepare('SELECT * FROM workspaces').all() as Workspace[];
+    return this.db.prepare('SELECT * FROM workspaces').all() as unknown as Workspace[];
   }
 
   addHistory(url: string, title: string) {
@@ -100,8 +100,8 @@ export class VadakDatabase {
   }
 
   getSecret(key: string): string | null {
-    const row = this.db.prepare('SELECT cipher FROM secure_secrets WHERE key = ?').get(key) as { cipher: Buffer } | undefined;
+    const row = this.db.prepare('SELECT cipher FROM secure_secrets WHERE key = ?').get(key) as { cipher: Uint8Array } | undefined;
     if (!row || !safeStorage.isEncryptionAvailable()) return null;
-    return safeStorage.decryptString(row.cipher);
+    return safeStorage.decryptString(Buffer.from(row.cipher));
   }
 }
