@@ -24,9 +24,6 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Rebuild SQLite for Electron
-        run: npx electron-rebuild -f -w better-sqlite3
-
       - name: Build and Package VADAK Browser
         run: npm run package
 
